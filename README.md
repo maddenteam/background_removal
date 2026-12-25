@@ -4,6 +4,11 @@ Short description and motivation.
 ## Usage
 How to use my plugin.
 
+## Requirements
+- Ruby >= 3.1
+- ImageMagick 7 (the `magick` command must be in `PATH`)
+- Image URLs must be `http` or `https`
+
 ## Installation
 Add this line to your application's Gemfile:
 
@@ -38,7 +43,8 @@ BackgroundRemoval.path = Rails.root.join("tmp")
 ## Test
 
 ```
-BackgroundRemoval.processor("http://www.trollheaven.com/wp-content/uploads/2015/02/esq-00-women-pp.jpg")
+result = BackgroundRemoval.processor("http://www.trollheaven.com/wp-content/uploads/2015/02/esq-00-women-pp.jpg")
+result.output # => "<BackgroundRemoval.path>/esq-00-women-pp.png"
 ```
 
 ### Original
