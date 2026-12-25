@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ImageMagick security policy used by the background_removal gem.
+
+  The gem points ImageMagick at this directory (MAGICK_CONFIGURE_PATH) for its
+  own commands. It allows only the formats the gem needs and denies everything
+  else: delegates (external programs such as Ghostscript/Inkscape), scriptable
+  or file-reading coders (MVG, MSL, SVG, TEXT, URL, ...) and indirect "@file"
+  reads.
+
+  A system policy that explicitly *allows* a coder can override parts of this
+  file, so for full protection copy it to the server's ImageMagick config
+  directory as well (see README, "ImageMagick security policy").
+-->
+<policymap>
+  <policy domain="delegate" rights="none" pattern="*"/>
+  <policy domain="module" rights="none" pattern="*"/>
+  <policy domain="module" rights="read|write" pattern="{GIF,JPEG,PNG,WEBP}"/>
+  <policy domain="coder" rights="none" pattern="*"/>
+  <!-- One rule per coder: when several rules match, the last one wins. -->
+  <policy domain="coder" rights="read" pattern="{GIF,JPEG,JPG,WEBP}"/>
+  <policy domain="coder" rights="read|write" pattern="{PNG}"/>
+  <policy domain="path" rights="none" pattern="@*"/>
+</policymap>
