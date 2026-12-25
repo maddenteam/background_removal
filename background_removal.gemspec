@@ -16,7 +16,6 @@ Gem::Specification.new do |s|
   DESC"
   s.license = 'MIT'
 
-  s.rubyforge_project = 'ImgDrill'
   s.files             = `git ls-files`.split("\n")
   s.test_files        = `git ls-files -- {test,spec,features}/*`.split("\n")
   s.executables       = `git ls-files -- bin/*`.split("\n").map { |f| File.basename(f) }
@@ -25,9 +24,7 @@ Gem::Specification.new do |s|
 
   s.required_ruby_version = '>= 3.1'
 
-  s.add_dependency 'rails', '~> 7.1'
-  s.add_dependency 'sqlite3', '~> 1.7'
-
-  s.add_development_dependency 'pg', '~> 1.6'
-  s.add_development_dependency 'rspec-rails', '~> 8.0'
+  s.add_development_dependency 'rake', '~> 13.0'
+  s.add_development_dependency 'rdoc', '~> 6.0'
+  s.add_development_dependency 'rspec', '~> 3.13'
 end
