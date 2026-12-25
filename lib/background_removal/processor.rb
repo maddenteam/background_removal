@@ -1,55 +1,7 @@
 require 'open3'
-require 'socket'
-require 'open-uri'
-require 'tempfile'
-require 'uri'
+require 'background_removal/downloader'
 
 module BackgroundRemoval
-  class Error < StandardError; end
-
-  # Downloads a remote image into a Tempfile. Only http(s) URLs are accepted.
-  module Downloader
-    ALLOWED_SCHEMES = %w[http https].freeze
-
-    module_function
-
-    # Returns [tempfile, base_name] where base_name is a filesystem-safe name
-    # without extension, derived from the URL path.
-    def fetch(url)
-      uri = parse(url)
-      download(uri)
-    end
-
-    def download(uri)
-      # No extension from the URL: the format is sniffed from content, so a URL
-      # cannot steer ImageMagick into a specific (possibly unsafe) coder.
-      tempfile = Tempfile.new('background_removal', binmode: true)
-      uri.open('rb') { |io| IO.copy_stream(io, tempfile) }
-      tempfile.flush
-      [tempfile, safe_basename(uri)]
-    rescue OpenURI::HTTPError, SocketError, SystemCallError, Timeout::Error => e
-      tempfile&.close!
-      raise Error, "Could not download image: #{e.message}"
-    end
-
-    def parse(url)
-      uri = URI.parse(url.to_s)
-      unless ALLOWED_SCHEMES.include?(uri.scheme) && uri.host && !uri.host.empty?
-        raise Error, "Image must be an http(s) URL, got: #{url.inspect}"
-      end
-
-      uri
-    rescue URI::InvalidURIError
-      raise Error, "Invalid image URL: #{url.inspect}"
-    end
-
-    def safe_basename(uri)
-      name = File.basename(uri.path.to_s, '.*').gsub(/[^A-Za-z0-9_-]/, '_')
-      name = name.sub(/\A[-_]+/, '')
-      name.empty? ? "image-#{Time.now.to_i}" : name
-    end
-  end
-
   # Shared ImageMagick 7 helpers. Commands are run with an argument array,
   # never through a shell, so URLs and paths cannot inject commands.
   module ImageMagick
