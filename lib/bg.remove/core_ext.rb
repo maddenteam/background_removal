@@ -1,4 +1,4 @@
-module BackgroundRemoval
+module BgRemove
   @path = './'
   @allowed_hosts = nil
   @allowed_ports = [80, 443]
@@ -25,8 +25,8 @@ module BackgroundRemoval
     attr_accessor :max_download_bytes
   end
 
-  # Public entry point: BackgroundRemoval.processor(url) writes <name>.png into
-  # BackgroundRemoval.path and returns the processor (see #output).
+  # Public entry point: BgRemove.processor(url) writes <name>.png into
+  # BgRemove.path and returns the processor (see #output).
   def self.processor(img, flag = nil)
     if flag.nil?
       Processor.new(img, @path)

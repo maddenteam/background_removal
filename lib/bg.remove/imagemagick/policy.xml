@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ImageMagick security policy used by the background_removal gem.
+  ImageMagick security policy used by the bg.remove gem.
 
   The gem points ImageMagick at this directory (MAGICK_CONFIGURE_PATH) for its
   own commands. It allows only the formats the gem needs and denies everything

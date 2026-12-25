@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    background_removal (0.2.0)
+    bg.remove (0.2.0)
 
 GEM
   remote: https://rubygems.org/
@@ -39,13 +39,13 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
-  background_removal!
+  bg.remove!
   rake (~> 13.0)
   rdoc (~> 6.0)
   rspec (~> 3.13)
 
 CHECKSUMS
-  background_removal (0.2.0)
+  bg.remove (0.2.0)
   date (3.7.1) sha256=43ee12d968755d823e88b146f226e4d82895988d213aeb3bba7b2583b5e9ded7
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   erb (6.1.0) sha256=23b3069b7da84f36519eb4a18f40bb8e79b98efa9afacdaaf19e39eff350037b

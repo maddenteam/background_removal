@@ -1,9 +1,9 @@
 require 'spec_helper'
-require 'background_removal'
+require 'bg.remove'
 require 'socket'
 require 'open3'
 
-describe BackgroundRemoval::Downloader do
+describe BgRemove::Downloader do
   # Minimal HTTP server on 127.0.0.1 so specs need no network access.
   class TestServer
     attr_reader :port, :requests
@@ -56,17 +56,17 @@ describe BackgroundRemoval::Downloader do
 
   around do |example|
     saved = %i[allowed_hosts allowed_ports allow_private_network max_download_bytes].to_h do |k|
-      [k, BackgroundRemoval.public_send(k)]
+      [k, BgRemove.public_send(k)]
     end
     example.run
   ensure
-    saved.each { |k, v| BackgroundRemoval.public_send("#{k}=", v) }
+    saved.each { |k, v| BgRemove.public_send("#{k}=", v) }
   end
 
   after { server.stop }
 
   # The test server listens on a random high port; allow it, keep the defaults otherwise.
-  before { BackgroundRemoval.allowed_ports = [80, 443, server.port] }
+  before { BgRemove.allowed_ports = [80, 443, server.port] }
 
   # Treat the local test server as "public" so the real checks run for every other address.
   def allow_test_server
@@ -94,25 +94,25 @@ describe BackgroundRemoval::Downloader do
     %w[localhost 127.0.0.1 2130706433 [::1] 169.254.169.254].each do |host|
       it "rejects http://#{host}/" do
         expect { described_class.fetch("http://#{host}/img.jpg") }
-          .to raise_error(BackgroundRemoval::Error, /non-public|resolve/)
+          .to raise_error(BgRemove::Error, /non-public|resolve/)
       end
     end
 
     it 'does not even connect to a blocked host' do
-      expect { described_class.fetch("#{base}/img.jpg") }.to raise_error(BackgroundRemoval::Error, /non-public/)
+      expect { described_class.fetch("#{base}/img.jpg") }.to raise_error(BgRemove::Error, /non-public/)
       expect(server.requests).to be_empty
     end
 
     it 'blocks a redirect to the cloud metadata address' do
       allow_test_server
       expect { described_class.fetch("#{base}/redirect-metadata") }
-        .to raise_error(BackgroundRemoval::Error, /non-public/)
+        .to raise_error(BgRemove::Error, /non-public/)
     end
 
     it 'blocks a redirect to a non-http scheme' do
       allow_test_server
       expect { described_class.fetch("#{base}/redirect-file") }
-        .to raise_error(BackgroundRemoval::Error, /http\(s\)/)
+        .to raise_error(BgRemove::Error, /http\(s\)/)
     end
 
     it 'connects to the checked IP, not a re-resolved one (DNS rebinding)' do
@@ -150,73 +150,73 @@ describe BackgroundRemoval::Downloader do
     end
 
     it 'stops after too many redirects' do
-      expect { described_class.fetch("#{base}/loop") }.to raise_error(BackgroundRemoval::Error, /Too many redirects/)
+      expect { described_class.fetch("#{base}/loop") }.to raise_error(BgRemove::Error, /Too many redirects/)
     end
 
     it 'raises on HTTP errors' do
-      expect { described_class.fetch("#{base}/missing") }.to raise_error(BackgroundRemoval::Error, /HTTP 404/)
+      expect { described_class.fetch("#{base}/missing") }.to raise_error(BgRemove::Error, /HTTP 404/)
     end
 
     it 'enforces the size limit from Content-Length' do
-      BackgroundRemoval.max_download_bytes = 50
-      expect { described_class.fetch("#{base}/big") }.to raise_error(BackgroundRemoval::Error, /larger than 50/)
+      BgRemove.max_download_bytes = 50
+      expect { described_class.fetch("#{base}/big") }.to raise_error(BgRemove::Error, /larger than 50/)
     end
 
     it 'enforces the size limit while streaming' do
-      BackgroundRemoval.max_download_bytes = 50
+      BgRemove.max_download_bytes = 50
       expect { described_class.fetch("#{base}/big-no-length") }
-        .to raise_error(BackgroundRemoval::Error, /larger than 50/)
+        .to raise_error(BgRemove::Error, /larger than 50/)
     end
   end
 
   describe 'port restriction' do
     it 'defaults to ports 80 and 443' do
       lib = File.expand_path('../lib', __dir__)
-      out, status = Open3.capture2(RbConfig.ruby, "-I#{lib}", '-rbackground_removal',
-                                   '-e', 'print BackgroundRemoval.allowed_ports.inspect')
+      out, status = Open3.capture2(RbConfig.ruby, "-I#{lib}", '-rbg.remove',
+                                   '-e', 'print BgRemove.allowed_ports.inspect')
       expect(status).to be_success
       expect(out).to eq('[80, 443]')
     end
 
     it 'allows default ports for http and https URLs' do
-      BackgroundRemoval.allowed_ports = [80, 443]
+      BgRemove.allowed_ports = [80, 443]
       %w[http://example.com/a.jpg https://example.com/a.jpg http://example.com:443/a.jpg].each do |url|
         expect { described_class.check_port!(URI(url)) }.not_to raise_error
       end
     end
 
     it 'rejects other ports before connecting' do
-      BackgroundRemoval.allowed_ports = [80, 443]
+      BgRemove.allowed_ports = [80, 443]
       allow_test_server
       %w[22 6379 8080 9200].each do |port|
         expect { described_class.fetch("http://93.184.215.14:#{port}/a.jpg") }
-          .to raise_error(BackgroundRemoval::Error, /Port is not allowed: #{port}/)
+          .to raise_error(BgRemove::Error, /Port is not allowed: #{port}/)
       end
-      expect { described_class.fetch("#{base}/img.jpg") }.to raise_error(BackgroundRemoval::Error, /Port is not allowed/)
+      expect { described_class.fetch("#{base}/img.jpg") }.to raise_error(BgRemove::Error, /Port is not allowed/)
       expect(server.requests).to be_empty
     end
 
     it 'checks the port on redirects too' do
       allow_test_server
       expect { described_class.fetch("#{base}/redirect-redis") }
-        .to raise_error(BackgroundRemoval::Error, /Port is not allowed: 6379/)
+        .to raise_error(BgRemove::Error, /Port is not allowed: 6379/)
     end
 
     it 'accepts custom ports, and any port when set to nil' do
       allow_test_server
-      BackgroundRemoval.allowed_ports = [server.port]
+      BgRemove.allowed_ports = [server.port]
       tempfile, = described_class.fetch("#{base}/img.jpg")
       expect(File.binread(tempfile.path)).to eq(image)
       tempfile.close!
 
-      BackgroundRemoval.allowed_ports = nil
+      BgRemove.allowed_ports = nil
       expect { described_class.check_port!(URI('http://example.com:6379/')) }.not_to raise_error
     end
   end
 
   describe 'configuration' do
     it 'allows private addresses only when allow_private_network is set' do
-      BackgroundRemoval.allow_private_network = true
+      BgRemove.allow_private_network = true
       tempfile, = described_class.fetch("#{base}/img.jpg")
       expect(File.binread(tempfile.path)).to eq(image)
     ensure
@@ -224,14 +224,14 @@ describe BackgroundRemoval::Downloader do
     end
 
     it 'enforces allowed_hosts' do
-      BackgroundRemoval.allowed_hosts = ['images.example.com', '.cdn.example.com']
+      BgRemove.allowed_hosts = ['images.example.com', '.cdn.example.com']
       check = ->(url) { described_class.check_host!(URI(url)) }
       expect { check.call('http://images.example.com/a.jpg') }.not_to raise_error
       expect { check.call('http://a.cdn.example.com/a.jpg') }.not_to raise_error
       expect { check.call('http://cdn.example.com/a.jpg') }.not_to raise_error
-      expect { check.call('http://evil.com/a.jpg') }.to raise_error(BackgroundRemoval::Error, /not allowed/)
-      expect { check.call('http://images.example.com.evil.com/a.jpg') }.to raise_error(BackgroundRemoval::Error)
-      expect { check.call('http://evilcdn.example.com/a.jpg') }.to raise_error(BackgroundRemoval::Error)
+      expect { check.call('http://evil.com/a.jpg') }.to raise_error(BgRemove::Error, /not allowed/)
+      expect { check.call('http://images.example.com.evil.com/a.jpg') }.to raise_error(BgRemove::Error)
+      expect { check.call('http://evilcdn.example.com/a.jpg') }.to raise_error(BgRemove::Error)
     end
   end
 end

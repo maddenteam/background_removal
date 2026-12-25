@@ -1,4 +1,4 @@
-# module BackgroundRemoval
+# module BgRemove
 #   class Loader
 #     attr_accessor :img, :filename
 #
