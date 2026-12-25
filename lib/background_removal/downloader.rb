@@ -8,7 +8,8 @@ module BackgroundRemoval
   class Error < StandardError; end
 
   # Downloads a remote image into a Tempfile with SSRF protection:
-  # - only http(s) URLs, optionally restricted to BackgroundRemoval.allowed_hosts
+  # - only http(s) URLs on BackgroundRemoval.allowed_ports (default 80/443),
+  #   optionally restricted to BackgroundRemoval.allowed_hosts
   # - every resolved address must be public (no loopback, private, link-local,
   #   cloud metadata, multicast or reserved ranges), checked on every redirect
   # - the connection is pinned to the checked IP, so DNS rebinding cannot swap it
@@ -68,6 +69,7 @@ module BackgroundRemoval
     # Performs one GET. Returns nil when the body was saved, or the next URI on redirect.
     def request(uri, tempfile)
       check_host!(uri)
+      check_port!(uri)
       ip = safe_address!(uri.hostname)
 
       http = Net::HTTP.new(uri.hostname, uri.port, nil) # nil: ignore *_proxy env vars
@@ -104,6 +106,13 @@ module BackgroundRemoval
         tempfile.write(chunk)
       end
       tempfile.flush
+    end
+
+    def check_port!(uri)
+      allowed = Array(BackgroundRemoval.allowed_ports).map(&:to_i)
+      return if allowed.empty? || allowed.include?(uri.port)
+
+      raise Error, "Port is not allowed: #{uri.port} (allowed: #{allowed.join(', ')})"
     end
 
     def check_host!(uri)

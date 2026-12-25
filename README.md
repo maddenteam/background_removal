@@ -44,9 +44,10 @@ BackgroundRemoval.path = Rails.root.join("tmp")
 
 Image URLs are downloaded with these protections on by default:
 
-- Only `http`/`https` URLs. Hosts that resolve to loopback, private, link-local
+- Only `http`/`https` URLs on ports 80 and 443 (configurable). Hosts that resolve to loopback, private, link-local
   (including cloud metadata `169.254.169.254`), multicast or reserved addresses
-  are rejected, on the first request and on every redirect (max 3).
+  are rejected. Scheme, port and address are checked on the first request and
+  on every redirect (max 3).
 - The connection goes to the IP address that was checked (no DNS rebinding),
   and `http_proxy`/`https_proxy` environment variables are ignored.
 - Timeouts (5s connect, 10s read) and a size limit.
@@ -56,6 +57,9 @@ Optional settings:
 ```ruby
 # Only allow these hosts (a leading dot also allows subdomains). Default: any public host.
 BackgroundRemoval.allowed_hosts = ["images.example.com", ".cdn.example.com"]
+
+# Ports image URLs may use. Default: [80, 443]. nil allows any port (not recommended).
+BackgroundRemoval.allowed_ports = [80, 443, 8443]
 
 # Maximum image size in bytes (nil = no limit). Default: 20 MB.
 BackgroundRemoval.max_download_bytes = 10 * 1024 * 1024
