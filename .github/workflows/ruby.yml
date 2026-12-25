@@ -13,6 +13,21 @@ jobs:
       uses: ruby/setup-ruby@v1
       with:
         ruby-version: 3.3
+    - name: Install ImageMagick 7
+      env:
+        IM_VERSION: 7.1.2-38
+        IM_SHA256: 77cd33eca32b54057a507887b65587c8f30356b8816695f141cad3d9eddc7585
+      run: |
+        cd "$RUNNER_TEMP"
+        curl -fsSL -o im.AppImage "https://github.com/ImageMagick/ImageMagick/releases/download/${IM_VERSION}/ImageMagick-${IM_VERSION}-x86_64.AppImage"
+        echo "${IM_SHA256}  im.AppImage" | sha256sum -c -
+        chmod +x im.AppImage
+        ./im.AppImage --appimage-extract >/dev/null
+        mkdir -p "$RUNNER_TEMP/bin"
+        printf '#!/bin/sh\nexec "%s/squashfs-root/AppRun" "$@"\n' "$RUNNER_TEMP" > "$RUNNER_TEMP/bin/magick"
+        chmod +x "$RUNNER_TEMP/bin/magick"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/bin/magick" -version
     - name: Build and test with Rake
       run: |
         gem install bundler

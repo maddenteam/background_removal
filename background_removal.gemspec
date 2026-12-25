@@ -29,6 +29,5 @@ Gem::Specification.new do |s|
   s.add_dependency 'sqlite3', '~> 1.7'
 
   s.add_development_dependency 'pg', '~> 1.6'
-  s.add_development_dependency 'rmagick', '~> 6.1'
   s.add_development_dependency 'rspec-rails', '~> 8.0'
 end
