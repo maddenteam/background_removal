@@ -1,4 +1,4 @@
 # desc "Explaining what the task does"
-# task :background_remover do
+# task :bg_remove do
 #   # Task goes here
 # end

@@ -20,7 +20,7 @@ jobs:
 
     - name: Check tag matches gem version
       run: |
-        GEM_VERSION=$(ruby -Ilib -e 'require "background_removal/version"; print BackgroundRemoval::VERSION')
+        GEM_VERSION=$(ruby -Ilib -e 'require "bg.remove/version"; print BgRemove::VERSION')
         if [ "v${GEM_VERSION}" != "${GITHUB_REF_NAME}" ]; then
           echo "Tag ${GITHUB_REF_NAME} does not match gem version v${GEM_VERSION}"
           exit 1

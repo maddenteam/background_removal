@@ -1,7 +1,7 @@
 require 'open3'
-require 'background_removal/downloader'
+require 'bg.remove/downloader'
 
-module BackgroundRemoval
+module BgRemove
   # Shared ImageMagick 7 helpers. Commands are run with an argument array,
   # never through a shell, so URLs and paths cannot inject commands.
   module ImageMagick
@@ -112,10 +112,4 @@ module BackgroundRemoval
       end
     end
   end
-end
-
-# Backward-compatible constant names from earlier versions.
-module BackgroundRemover
-  Processor = BackgroundRemoval::Processor
-  Processor_with_flag = BackgroundRemoval::ProcessorWithFlag # rubocop:disable Naming/ClassAndModuleCamelCase
 end

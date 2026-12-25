@@ -4,17 +4,17 @@ require 'socket'
 require 'tempfile'
 require 'uri'
 
-module BackgroundRemoval
+module BgRemove
   class Error < StandardError; end
 
   # Downloads a remote image into a Tempfile with SSRF protection:
-  # - only http(s) URLs on BackgroundRemoval.allowed_ports (default 80/443),
-  #   optionally restricted to BackgroundRemoval.allowed_hosts
+  # - only http(s) URLs on BgRemove.allowed_ports (default 80/443),
+  #   optionally restricted to BgRemove.allowed_hosts
   # - every resolved address must be public (no loopback, private, link-local,
   #   cloud metadata, multicast or reserved ranges), checked on every redirect
   # - the connection is pinned to the checked IP, so DNS rebinding cannot swap it
   # - environment proxies are ignored, so the proxy cannot reach internal hosts
-  # - timeouts, a redirect limit and a size limit (BackgroundRemoval.max_download_bytes)
+  # - timeouts, a redirect limit and a size limit (BgRemove.max_download_bytes)
   module Downloader
     ALLOWED_SCHEMES = %w[http https].freeze
     MAX_REDIRECTS = 3
@@ -52,7 +52,7 @@ module BackgroundRemoval
     def download(uri)
       # No extension from the URL: the format is sniffed from content, so a URL
       # cannot steer ImageMagick into a specific (possibly unsafe) coder.
-      tempfile = Tempfile.new('background_removal', binmode: true)
+      tempfile = Tempfile.new('bg.remove', binmode: true)
       current = uri
       (MAX_REDIRECTS + 1).times do
         current = request(current, tempfile)
@@ -95,7 +95,7 @@ module BackgroundRemoval
     end
 
     def save_body(res, tempfile)
-      limit = BackgroundRemoval.max_download_bytes
+      limit = BgRemove.max_download_bytes
       raise Error, "Image is larger than #{limit} bytes" if limit && res['content-length'].to_i > limit
 
       size = 0
@@ -109,14 +109,14 @@ module BackgroundRemoval
     end
 
     def check_port!(uri)
-      allowed = Array(BackgroundRemoval.allowed_ports).map(&:to_i)
+      allowed = Array(BgRemove.allowed_ports).map(&:to_i)
       return if allowed.empty? || allowed.include?(uri.port)
 
       raise Error, "Port is not allowed: #{uri.port} (allowed: #{allowed.join(', ')})"
     end
 
     def check_host!(uri)
-      allowed = Array(BackgroundRemoval.allowed_hosts).map { |h| h.to_s.downcase }
+      allowed = Array(BgRemove.allowed_hosts).map { |h| h.to_s.downcase }
       return if allowed.empty?
 
       host = uri.hostname.downcase
@@ -130,7 +130,7 @@ module BackgroundRemoval
       addresses = resolve(host)
       raise Error, "Could not resolve host: #{host}" if addresses.empty?
 
-      unless BackgroundRemoval.allow_private_network
+      unless BgRemove.allow_private_network
         blocked = addresses.find { |ip| blocked_ip?(ip) }
         raise Error, "Host resolves to a non-public address: #{host}" if blocked
       end
