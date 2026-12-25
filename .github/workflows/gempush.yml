@@ -1,6 +1,8 @@
 name: Ruby Gem
 
-# Publish only when a version tag (e.g. v0.2.0) is pushed.
+# Publish only when a version tag (e.g. v0.3.0) is pushed.
+# RubyGems needs the RUBYGEMS_AUTH_TOKEN secret; GitHub Packages runs only
+# when the GPR_AUTH_TOKEN secret is set.
 on:
   push:
     tags:
@@ -10,6 +12,10 @@ jobs:
   build:
     name: Build + Publish
     runs-on: ubuntu-latest
+    # Secrets cannot be used in `if:` directly, so expose whether each one is set.
+    env:
+      HAS_GPR_TOKEN: ${{ secrets.GPR_AUTH_TOKEN != '' }}
+      HAS_RUBYGEMS_TOKEN: ${{ secrets.RUBYGEMS_AUTH_TOKEN != '' }}
 
     steps:
     - uses: actions/checkout@v4
@@ -27,6 +33,8 @@ jobs:
         fi
 
     - name: Publish to GPR
+      # Optional: skipped when the GPR_AUTH_TOKEN secret is not set.
+      if: env.HAS_GPR_TOKEN == 'true'
       run: |
         mkdir -p $HOME/.gem
         touch $HOME/.gem/credentials
@@ -40,6 +48,10 @@ jobs:
 
     - name: Publish to RubyGems
       run: |
+        if [ "${HAS_RUBYGEMS_TOKEN}" != "true" ]; then
+          echo "::error::RUBYGEMS_AUTH_TOKEN secret is not set; cannot publish to RubyGems."
+          exit 1
+        fi
         mkdir -p $HOME/.gem
         touch $HOME/.gem/credentials
         chmod 0600 $HOME/.gem/credentials
