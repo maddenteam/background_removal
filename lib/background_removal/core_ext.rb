@@ -1,6 +1,7 @@
 module BackgroundRemoval
   @path = './'
   @allowed_hosts = nil
+  @allowed_ports = [80, 443]
   @allow_private_network = false
   @max_download_bytes = 20 * 1024 * 1024
 
@@ -11,6 +12,10 @@ module BackgroundRemoval
     # Optional host allowlist, e.g. ['images.example.com', '.cdn.example.com']
     # (a leading dot also allows subdomains). nil or [] allows any public host.
     attr_accessor :allowed_hosts
+
+    # Ports image URLs may use, checked on every redirect. Default [80, 443].
+    # nil or [] allows any port (not recommended).
+    attr_accessor :allowed_ports
 
     # Allow downloads from loopback/private/link-local addresses. Keep false in
     # production; only enable for local development against internal servers.
