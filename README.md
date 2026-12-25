@@ -66,6 +66,32 @@ BackgroundRemoval.allow_private_network = Rails.env.development?
 
 Failures raise `BackgroundRemoval::Error`.
 
+### ImageMagick security policy
+
+The gem hardens every ImageMagick call it makes:
+
+- **Format allowlist:** the downloaded file's real format is detected from its
+  bytes (not the URL). Only JPEG, PNG, GIF and WEBP are accepted, and
+  ImageMagick is told exactly which decoder to use (first frame only).
+- **Bundled policy:** `lib/background_removal/imagemagick/policy.xml` is loaded
+  through `MAGICK_CONFIGURE_PATH`. It denies all delegates (Ghostscript,
+  Inkscape, ...), all coders except the ones above (so MVG, MSL, SVG, PS, TEXT,
+  URL, ... are blocked) and indirect `@file` reads.
+- **Resource limits:** width/height 16K px, 128 megapixels, 256 MiB memory,
+  1 GiB disk, 60 s per command.
+
+A system policy that explicitly *allows* a coder can override parts of the
+bundled one. For full protection, also install it server-wide:
+
+```bash
+# Find the config directory ImageMagick uses (e.g. /etc/ImageMagick-7/)
+magick -list policy | grep Path
+sudo cp "$(bundle exec gem contents background_removal | grep imagemagick/policy.xml)" /etc/ImageMagick-7/policy.xml
+```
+
+Note that a server-wide policy affects every program on that server that uses
+ImageMagick; check that they only need the formats listed above.
+
 ## Test
 
 ```
