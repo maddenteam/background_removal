@@ -1,12 +1,10 @@
 name: Ruby Gem
 
+# Publish only when a version tag (e.g. v0.2.0) is pushed.
 on:
-  pull_request:
-    branches:
-      - master
   push:
-    branches:
-      - master
+    tags:
+      - 'v*'
 
 jobs:
   build:
@@ -20,6 +18,14 @@ jobs:
       with:
         ruby-version: 3.3
 
+    - name: Check tag matches gem version
+      run: |
+        GEM_VERSION=$(ruby -Ilib -e 'require "background_removal/version"; print BackgroundRemoval::VERSION')
+        if [ "v${GEM_VERSION}" != "${GITHUB_REF_NAME}" ]; then
+          echo "Tag ${GITHUB_REF_NAME} does not match gem version v${GEM_VERSION}"
+          exit 1
+        fi
+
     - name: Publish to GPR
       run: |
         mkdir -p $HOME/.gem
@@ -30,7 +36,7 @@ jobs:
         gem push --KEY github --host https://rubygems.pkg.github.com/${OWNER} *.gem
       env:
         GEM_HOST_API_KEY: ${{secrets.GPR_AUTH_TOKEN}}
-        OWNER: username
+        OWNER: ${{ github.repository_owner }}
 
     - name: Publish to RubyGems
       run: |
