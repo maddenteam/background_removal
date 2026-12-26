@@ -9,13 +9,14 @@ Gem::Specification.new do |s|
   s.version     = BgRemove::VERSION
   s.authors     = ['Arnon Hongklay']
   s.email       = ['arnon@hongklay.com']
-  s.homepage    = 'https://github.com/maddenteam/bg.remove'
-  s.summary     = 'Remove solid image backgrounds and save the result as a transparent PNG.'
+  s.homepage    = 'https://github.com/arnon-innovation/bg.remove'
+  s.summary     = 'Turn an image URL into a transparent PNG by removing its solid background.'
   s.description = <<~DESC
-    bg.remove downloads an image from a URL and makes its solid background
-    transparent with ImageMagick 7, saving the result as a PNG. Downloads are
-    protected against SSRF and ImageMagick runs with a format allowlist, a
-    bundled security policy and resource limits.
+    bg.remove downloads an image from a URL, removes its solid background with
+    ImageMagick 7 and saves the result as a transparent PNG. It suits product
+    photos, logos and artwork on a plain color. It runs on your own server with
+    no API key, and is built for untrusted URLs, with SSRF protection, a strict
+    ImageMagick policy and resource limits.
   DESC
   s.license = 'MIT'
   s.metadata = {
